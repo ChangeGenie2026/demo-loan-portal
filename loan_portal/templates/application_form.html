@@ -1,0 +1,20 @@
+<h1>Apply for a loan</h1>
+$errors
+<form method="post" action="/applications" id="application-form">
+  <label for="applicant">Full name</label>
+  <input id="applicant" name="applicant" type="text" maxlength="200" required value="$applicant">
+
+  <label for="applicant_email">Email</label>
+  <input id="applicant_email" name="applicant_email" type="email" required value="$applicant_email">
+
+  <label for="annual_income">Yearly income (dollars)</label>
+  <input id="annual_income" name="annual_income" type="number" min="0" required value="$annual_income">
+
+  <label for="amount">Amount (dollars)</label>
+  <input id="amount" name="amount" type="number" min="1" max="1000000" required value="$amount">
+
+  <label for="term_months">Term (months)</label>
+  <input id="term_months" name="term_months" type="number" min="6" max="360" required value="$term_months">
+
+  <button type="submit">Submit application</button>
+</form>

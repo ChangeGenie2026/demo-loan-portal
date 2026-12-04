@@ -1,0 +1,6 @@
+fastapi>=0.115,<1
+uvicorn>=0.30
+httpx>=0.27
+# FastAPI's telemetry calls opentelemetry._logs.get_logger with arguments 1.46 no longer
+# accepts; lift the cap once FastAPI is fixed.
+opentelemetry-api<1.46
