@@ -1,5 +1,9 @@
 # Lint, type-check and test on every push and pull request. Genie's draft pull requests
 # run here too: this is the demo's test sandbox.
+#
+# The last step publishes a `genie-test-report` check run on the tested commit, whatever
+# the tests did. Genie reads each test's result from it (ADR-0020). Its conclusion is
+# neutral, so only the test job decides whether the commit passes.
 name: CI
 
 on:
@@ -8,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  checks: write
 
 jobs:
   test:
@@ -23,4 +28,30 @@ jobs:
       - run: ruff format --check .
       - run: ruff check .
       - run: mypy .
-      - run: pytest
+      - run: pytest --junitxml=junit.xml
+      - name: Publish the test report for Genie
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test -f junit.xml || exit 0
+          python - <<'PY'
+          # One line per test: PASS|FAIL|SKIP|ERROR module::name milliseconds.
+          import json, os
+          import xml.etree.ElementTree as ET
+          lines = ["genie-test-report v1", "suite: full"]
+          for case in ET.parse("junit.xml").getroot().iter("testcase"):
+              kinds = {child.tag for child in case}
+              word = ("ERROR" if "error" in kinds else "FAIL" if "failure" in kinds
+                      else "SKIP" if "skipped" in kinds else "PASS")
+              ms = round(float(case.get("time", "0")) * 1000)
+              lines.append(f"{word} {case.get('classname')}::{case.get('name')} {ms}")
+          output = {"title": "Test report", "summary": f"{len(lines) - 2} tests",
+                    "text": "\n".join(lines)}
+          report = {"name": "genie-test-report", "head_sha": os.environ["HEAD_SHA"],
+                    "status": "completed", "conclusion": "neutral", "output": output}
+          with open("report.json", "w", encoding="utf-8") as f:
+              json.dump(report, f)
+          PY
+          gh api "repos/${{ github.repository }}/check-runs" --input report.json
